@@ -213,3 +213,43 @@ footer { max-width: 1180px; margin: 0 auto; padding: 0 20px 44px; color: var(--m
   .p-actions { justify-content: flex-start; }
   .badge-testnet { display: none; }
 }
+
+/* Language toggle + judge mode */
+.lang-toggle {
+  margin-left: auto; display: flex; border: 2px solid var(--ink);
+  border-radius: 999px; overflow: hidden; background: #fff; flex: none;
+}
+.lang-toggle button {
+  border: none; background: transparent; padding: 4px 14px;
+  font-weight: 900; font-size: 13px; color: var(--muted);
+}
+.lang-toggle button.active { background: var(--ink); color: #fff; }
+.lang-toggle + .badge-testnet { margin-left: 10px; }
+.judge {
+  max-width: 1180px; margin: 22px auto 0; padding: 20px;
+  background: var(--card); border: 2.5px solid var(--sambal); border-radius: 18px;
+  box-shadow: 6px 6px 0 rgba(228, 87, 46, 0.45);
+  display: grid; grid-template-columns: 1fr auto; gap: 8px 28px; align-items: center;
+}
+.judge h2 { margin: 0 0 6px; font-size: 22px; font-weight: 900; letter-spacing: -0.01em; }
+.judge p { margin: 0; color: #24483f; max-width: 68ch; font-size: 15px; }
+.judge .hint { margin-top: 8px; }
+.judge-action { text-align: center; }
+.btn.judge-btn { width: auto; margin-top: 0; font-size: 17px; padding: 16px 26px; white-space: nowrap; }
+.judge-status { margin-top: 10px; font-weight: 700; font-size: 14px; max-width: 34ch; }
+.judge-steps {
+  grid-column: 1 / -1; list-style: none; margin: 12px 0 0; padding: 14px 0 0;
+  border-top: 2px dashed var(--line); display: grid; gap: 7px; font-size: 14.5px;
+}
+.jstep { display: flex; gap: 10px; align-items: baseline; color: var(--muted); }
+.jstep .jicon { font-family: "IBM Plex Mono", monospace; font-weight: 600; width: 1.2em; flex: none; text-align: center; }
+.jstep.run { color: var(--ink); font-weight: 700; }
+.jstep.run .jicon { animation: spin 1s linear infinite; display: inline-block; }
+.jstep.ok { color: var(--ink); }
+.jstep.ok .jicon { color: var(--daun); }
+.jstep.fail { color: var(--sambal); font-weight: 700; }
+.jstep .hash { font-family: "IBM Plex Mono", monospace; font-size: 12px; }
+@media (max-width: 900px) {
+  .judge { grid-template-columns: 1fr; }
+  .btn.judge-btn { width: 100%; white-space: normal; }
+}

@@ -1,0 +1,28 @@
+1
+00:00:00,000 --> 00:00:09,000
+Patungan removes the organizer from custody — completely.
+
+2
+00:00:09,000 --> 00:00:20,000
+No server. No custodian. op_cannot_claim guards both sides of the deadline.
+
+3
+00:00:20,000 --> 00:00:32,000
+The pool lives in the URL. Money state comes from Horizon — anyone can verify.
+
+4
+00:00:32,000 --> 00:00:50,000
+Judge mode Pool A: shares lock, early refund rejected, organizer claims 30 XLM in 1 tx.
+
+5
+00:00:50,000 --> 00:01:04,000
+Judge mode Pool B: deadline missed, late claim rejected, payer refunds themselves.
+
+6
+00:01:04,000 --> 00:01:18,000
+USDC testnet settlement and Freighter signing, with pool-id matching.
+
+7
+00:01:18,000 --> 00:01:30,000
+Patungan — split the bill. The protocol enforces the deadline.
+

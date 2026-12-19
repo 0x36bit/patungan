@@ -1,4 +1,23 @@
-# Patungan — split bill grup dengan refund otomatis di Stellar
+# Patungan — group split bill with automatic refunds on Stellar
+
+[![CI](https://github.com/0x36bit/patungan/actions/workflows/ci.yml/badge.svg)](https://github.com/0x36bit/patungan/actions/workflows/ci.yml)
+
+**Live demo:** https://0x36bit.github.io/patungan/ · **Submission:** https://dorahacks.io/build/55428
+**Fastest way to judge this:** open the demo and click **"▶ Run the ~60-second judge demo"** — one click
+proves both paths live on Stellar testnet (details below). UI is English by default, Indonesian via the EN/ID toggle.
+
+![Patungan pool board](screenshots/board-desktop.png)
+
+| Proof | Number |
+| --- | --- |
+| Judge mode (1 click, both paths, live testnet) | 5 Friendbot accounts, 6 payment/claim/refund txs, 2 protocol rejections, 59 s |
+| Demo video | 90 s, captions burned in + `.srt`: [`video/patungan-demo-90s.mp4`](video/patungan-demo-90s.mp4) |
+| USDC settlement | Circle testnet USDC; demo pay = 1 atomic tx (trustline + DEX swap + escrow), proven live (`npm run usdc-proof`) |
+| Real wallet | Freighter connect for pay/claim/refund, testnet-only guard (refuses mainnet) |
+| Unit tests | 30/30 passing (`npm test`), CI on every push |
+| E2E proof script | `npm run e2e` — same lib code the UI ships, live testnet |
+| Backend / database / API keys | 0 / 0 / 0 — pool config lives in the URL, money state is read from Horizon |
+| Custodian | none — the organizer never holds participants' funds |
 
 **Patungan** is a group split-bill app for the way Indonesia actually shares costs —
 makan bareng (group meals), kos (shared boarding-house bills), arisan, group trips and gifts.
@@ -10,14 +29,48 @@ Patungan removes the organizer from custody entirely, using a Stellar-native mec
 - Each participant locks their share in a **claimable balance** with two claimants:
   - the **organizer**, with predicate `before_absolute_time(deadline)` — can claim only *before* the deadline;
   - the **payer**, with predicate `not(before_absolute_time(deadline))` — can take their own money back only *after* it.
-- If the target is met, the organizer claims everything in one transaction before the deadline.
-- If it isn't, every payer refunds **themselves** after the deadline. No organizer approval,
-  no server, no custodian — the Stellar protocol enforces both sides, and early/late claims
-  are rejected on-chain (`op_cannot_claim`, proven in the e2e run below).
+- Target met: the organizer claims everything in **one transaction** before the deadline.
+  The app only unlocks Claim at full target (all-or-refund); honest note — the protocol itself
+  would allow a partial claim, the app refuses to, and says so in the UI.
+- Target missed: every payer refunds **themselves** after the deadline. No organizer approval,
+  no server, no custodian — the Stellar protocol enforces both sides of the deadline, and
+  early/late claims are rejected on-chain (`op_cannot_claim`, proven live below).
 
 The pool itself lives in the share link (config encoded in the URL hash), and the public
 status page reads locked balances straight from Horizon — anyone in the group can verify
 who has paid without an account or login.
+
+## Judge mode — the whole proof in one click (~60 s)
+
+Click the button at the top of the demo. It runs **both paths concurrently** with throwaway
+Friendbot accounts (secrets only in tab memory) and prints every tx hash with explorer links:
+
+1. 5 accounts created + funded in parallel (organizer + 4 payers).
+2. **Pool A "Group dinner"** (30 XLM, 3 × 10): Budi, Sari, Andi lock their shares → Budi's
+   early refund attempt is **rejected by the protocol** → organizer claims all 30 XLM in 1 tx → escrow empty.
+3. **Pool B "Trip cancelled"** (10 XLM, deadline ~48 s): Dedi locks his share → deadline passes →
+   organizer's late claim is **rejected by the protocol** → Dedi refunds himself → escrow empty.
+
+Verified live repeatedly on 2026-12-19 (latest run 59 s; reproduce with `npm run judge`):
+payments `9d8df6bb…`, `e123611b…`, `6f340291…`, organizer claim
+`7e071a3addcce4a8d23fcba0e7e576a31c2a310605b3d0b4575a89fb32d4618e`, Pool B payment `58772612…`,
+payer refund `30d2220727af64c7531dacf8304c357b36dd8b9f4c2e408d6741ceb01a60d9b6` — all on
+Stellar testnet, checkable on [stellar.expert](https://stellar.expert/explorer/testnet).
+
+## USDC settlement (Circle testnet)
+
+Pools can settle in **USDC** instead of XLM (asset picker in the create form; the
+predicate mechanism is asset-agnostic). Issuer is Circle's Stellar **testnet** USDC
+`GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5`. The funding UX is the
+hard part, so demo pay is **one atomic transaction**: add USDC trustline →
+`pathPaymentStrictReceive` buys the exact USDC amount with testnet XLM on the Stellar
+DEX (sendMax = live quote + 10%) → lock it in escrow. Organizer claim auto-prepends a
+trustline if missing. Freighter pay instead spends the wallet's own USDC balance
+(fund it at [faucet.circle.com](https://faucet.circle.com/), Stellar Testnet) — no
+surprise swap. Proven live 2026-12-19 (`npm run usdc-proof`): pay
+`edce893cb8a721cb284051449a003200bcf299cb7bc23de5a43b60c66709f2da` (2 USDC locked,
+DEX quote 0.9003514 XLM), organizer claim
+`7eab7bf42215b21b52c90575c64ea97cbb10e53acf0fb2996b2cba47230383ed`, escrow empty after.
 
 ## Run it (one command)
 
@@ -28,31 +81,36 @@ npm install && npm run dev
 Then open the printed local URL. Everything runs against **Stellar testnet**
 (Horizon testnet + Friendbot); no real funds, no API keys, no backend.
 
-Try the full flow in ~2 minutes:
+Manual flow (~2 minutes):
 
-1. **Buat patungan** (create): title, total XLM, participant names, deadline.
+1. **Create a pool**: title, total, asset (XLM or USDC testnet), participant names, deadline.
    Leave the organizer address empty and the browser creates a Friendbot-funded demo
    organizer account (secret kept only in your browser's localStorage, testnet only).
 2. Share the link (copy button / WhatsApp). The board on the right is the public status page.
-3. Each participant clicks **Bayar pakai akun demo** — a throwaway Friendbot account is
-   created in-browser and locks their share in escrow. Or scan the per-participant **QR**
+3. Each participant clicks **Pay with demo account** — a throwaway Friendbot account is
+   created in-browser and locks their share in escrow (USDC pools auto-swap, see above) —
+   or **Pay with Freighter** to sign with a real testnet wallet. Or scan the per-participant **QR**
    to open the pool on a phone; a SEP-7 `web+stellar:tx` URI is also provided for
    Stellar wallets (wallet support for SEP-7 `replace` fields varies).
-4. Before the deadline, the organizer clicks **Klaim dana terkunci** to claim all locked
-   shares in one transaction.
-5. To see the refund path, create a pool with the **5 menit** deadline chip, pay one share,
-   wait for the deadline, and click **Refund bagian ini** — the payer pulls their own money
+4. When the target is fully locked, **Claim locked funds** unlocks and the organizer claims
+   all shares in one transaction before the deadline.
+5. To see the refund path, create a pool with the **5 minutes** deadline chip, pay one share,
+   wait for the deadline, and click **Refund this share** — the payer pulls their own money
    back, and the organizer can no longer claim it.
 
 ## Verify
 
 ```bash
-npm test     # unit tests: split math, URL config, claimable-balance predicates, SEP-7 URI
-npm run e2e  # live testnet proof using the exact lib code the UI ships (~2 min)
+npm test          # 30 unit tests: split math, URL config, predicates, SEP-7, matching,
+                  # claim gate, memo cap, EN/ID parity, judge steps, pool-id fingerprint,
+                  # USDC asset/filter, Freighter connect/sign (mocked extension API)
+npm run judge     # live judge mode from terminal (~60 s)
+npm run usdc-proof # live USDC trustline+swap+escrow+claim proof (~15 s)
+npm run e2e       # longer live testnet proof using the exact lib code the UI ships (~2 min)
 npm run build
 ```
 
-### Testnet proof (e2e, app lib code)
+### Earlier testnet proof (e2e, app lib code)
 
 Run 2026-12-18 (Stellar testnet, organizer `GANGSJXRZ54ERJTALN74RDKQ63OZEETYSPA3KTSN6EXWLBFW7C6AL6XZ`):
 
@@ -76,27 +134,32 @@ testnet, verifiable on [stellar.expert](https://stellar.expert/explorer/testnet)
 | Piece | Implementation |
 | --- | --- |
 | Pool config | JSON → base64url in the URL hash (`src/lib/pool.ts`). No database. |
-| Escrow | `createClaimableBalance` (native XLM) with organizer-before / payer-not-before deadline predicates (`src/lib/stellar.ts`). |
-| Public status | Horizon `GET /claimable_balances?claimant=<organizer>`, filtered by exact deadline predicates, matched to participants by amount. |
-| Pay | In-browser demo account (Friendbot) for judges; per-participant QR deep link + SEP-7 tx URI for real wallets. |
+| Escrow | `createClaimableBalance` (XLM or Circle testnet USDC) with organizer-before / payer-not-before deadline predicates (`src/lib/stellar.ts`). |
+| Public status | Horizon `GET /claimable_balances?claimant=<organizer>` (paginated), filtered by asset + exact deadline predicates, matched to participants by amount. Each pool fingerprints its deadline second + payment memo (`ptg:<pid>:pay`) so pools from one organizer cannot cross-match. |
+| Judge mode | `src/lib/judge.ts` — both paths concurrently, expected protocol rejections asserted as `op_cannot_claim` specifically. |
+| Claim gate | Claim button + submit path re-check full funding against live Horizon state (`isFullyFunded`, stroop precision). |
+| Pay | In-browser demo account (Friendbot, USDC auto-swap) for judges; Freighter sign (`src/lib/freighter.ts`, lazy-loaded, testnet-only guard); per-participant QR deep link + SEP-7 tx URI. |
 | Claim / refund | `claimClaimableBalance` — organizer claims all locked balances in one tx; payer refunds their own after deadline. |
-| UI | Vite + TypeScript, no framework. Receipt-style board ("nota"), Indonesian-first copy. |
+| UI | Vite + TypeScript, no framework. Receipt-style board ("nota warung"), EN default + ID toggle (`src/lib/i18n.ts`, parity-tested). |
 
 ## Honest limits (MVP)
 
-- **Testnet + XLM only.** Mainnet and a stablecoin asset (e.g. USDC) are the obvious next
-  step; the predicate mechanism is asset-agnostic.
+- **Testnet only** (XLM + Circle testnet USDC). Mainnet is deliberately not wired up;
+  the Freighter guard refuses to sign anything but testnet. USDC demo-pay depends on
+  testnet DEX liquidity for the auto-swap (sendMax capped at quote + 10%).
+- **Partial claim:** the protocol allows the organizer to claim whatever is locked before the
+  deadline. The app gates Claim to full target only (all-or-refund) and discloses this in the
+  UI — but a determined organizer using another client could still claim partially. A strict
+  all-or-nothing guarantee would need a contract; we don't claim otherwise.
 - **Demo accounts are throwaway.** Secrets for demo organizer/payers live in the browser's
   localStorage so judges can run the whole flow without a wallet. Never paste a secret key
   that holds real funds — the app says so in the UI.
-- **Matching is by amount + deadline.** Two pools with the same organizer, deadline and
-  amounts could cross-match on the status page; a memo/pool-id index is future work.
-- **Partial claim is allowed.** The organizer may claim whatever is locked before the
-  deadline; unpaid shares simply never enter escrow, and locked-but-unclaimed shares
-  become refundable after the deadline. An "all-or-nothing" variant would need the
-  organizer to wait for full funding (the UI shows progress toward target).
+- **Matching is by asset + fingerprinted deadline + amount.** Pools created in the app
+  carry a random pool id in the deadline's second component and payment memo; a
+  hand-crafted pool with identical organizer/deadline/amounts could still cross-match.
 - **SEP-7 wallet support varies.** The QR deep link always works; the SEP-7 tx URI relies
-  on wallet support for `replace` fields.
+  on wallet support for `replace` fields. Freighter flow is unit-tested against a mocked
+  extension API; verify once with the installed extension before relying on it live.
 - No notifications, accounts, or fiat on/off-ramp — deliberately out of scope for the MVP.
 
 ## Disclosure

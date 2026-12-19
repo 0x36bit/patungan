@@ -9,11 +9,14 @@
     "demo": "vite --open",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "test": "node --test test/pool.test.ts",
-    "e2e": "node scripts/e2e.mjs"
+    "test": "node --test test/pool.test.ts test/i18n.test.ts",
+    "e2e": "node scripts/e2e.mjs",
+    "judge": "node scripts/judge.mjs",
+    "usdc-proof": "node scripts/usdc-proof.mjs"
   },
   "license": "MIT",
   "dependencies": {
+    "@stellar/freighter-api": "^6.0.2",
     "@stellar/stellar-sdk": "^17.5.0",
     "qrcode": "^1.5.4"
   },
