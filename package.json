@@ -1,0 +1,25 @@
+{
+  "name": "patungan-stellar",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Patungan grup di Stellar: split bill dengan escrow claimable balance dan refund otomatis setelah deadline. Testnet demo.",
+  "scripts": {
+    "dev": "vite",
+    "demo": "vite --open",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "node --test test/pool.test.ts",
+    "e2e": "node scripts/e2e.mjs"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@stellar/stellar-sdk": "^17.5.0",
+    "qrcode": "^1.5.4"
+  },
+  "devDependencies": {
+    "@types/qrcode": "^1.5.5",
+    "typescript": "^5.7.0",
+    "vite": "^7.0.0"
+  }
+}
